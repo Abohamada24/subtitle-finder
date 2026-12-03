@@ -31,6 +31,7 @@ class MainViewModel @Inject constructor(
     private val dao: AppDao,
     private val saver: SubtitleSaver,
     private val imdb: com.arabsubs.core.source.ImdbSuggest,
+    private val updates: com.arabsubs.core.source.UpdateChecker,
     val keys: KeyStore,
 ) : ViewModel() {
     private val _ui = MutableStateFlow(SearchUi())
@@ -76,6 +77,7 @@ class MainViewModel @Inject constructor(
 
     private fun runSearch(q0: SearchQuery) {
         val q = q0.copy(lang = _lang.value)
+        _filter.value = ResultFilter()
         suggJob?.cancel(); _sugg.value = emptyList()
         searchJob?.cancel()
         lastQuery = q
@@ -112,7 +114,29 @@ class MainViewModel @Inject constructor(
 
     fun toggleSelect(r: SubtitleResult) = _ui.update { it.copy(selected = if (r.key in it.selected) it.selected - r.key else it.selected + r.key) }
     fun clearSelection() = _ui.update { it.copy(selected = emptySet()) }
-    fun selectAll() = _ui.update { u -> u.copy(selected = u.results.map { it.key }.toSet()) }
+    /** Result of "Check for updates": text to show and the release page to open (null until checked). */
+    data class UpdateUi(val checking: Boolean = false, val text: String? = null, val url: String? = null)
+    private val _update = MutableStateFlow(UpdateUi())
+    val update: StateFlow<UpdateUi> = _update
+    fun checkForUpdates() {
+        if (_update.value.checking) return
+        _update.value = UpdateUi(checking = true)
+        viewModelScope.launch {
+            val installed = com.arabsubs.app.BuildConfig.VERSION_CODE
+            _update.value = runCatching { updates.latest() }.fold(
+                { r -> when {
+                    r == null -> UpdateUi(text = "No release found yet.", url = com.arabsubs.core.source.UpdateChecker.RELEASES_PAGE)
+                    com.arabsubs.core.source.UpdateChecker.isNewer(r, installed) -> UpdateUi(text = "New version ${r.tag} is available (you have v$installed).", url = r.url)
+                    else -> UpdateUi(text = "You have the latest version (v$installed).", url = r.url)
+                } },
+                { UpdateUi(text = "Could not check: ${com.arabsubs.core.util.Redact.text(it.message) ?: "no connection"}", url = com.arabsubs.core.source.UpdateChecker.RELEASES_PAGE) },
+            )
+        }
+    }
+    private val _filter = MutableStateFlow(ResultFilter())
+    val filter: StateFlow<ResultFilter> = _filter
+    fun setFilter(f: ResultFilter) { _filter.value = f }
+    fun selectAll() = _ui.update { u -> u.copy(selected = u.results.filter { _filter.value.matches(it) }.map { it.key }.toSet()) }
     fun setFolder(uri: String?) { keys.setFolder(uri); _ui.update { it.copy(message = if (uri == null) "Folder reset: Downloads/SubtitleFinder" else "Download folder saved") } }
     fun folderSet() = keys.folder() != null
 

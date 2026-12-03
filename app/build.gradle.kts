@@ -14,8 +14,8 @@ android {
         applicationId = "com.arabsubs.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 11
+        versionName = "11"
         // Optional personal build: keys come from local.properties (never committed). Empty in the repo.
         buildConfigField("String", "DEF_SUBDL", "\"" + lp("key.subdl") + "\"")
         buildConfigField("String", "DEF_OPENSUBTITLES", "\"" + lp("key.opensubtitles") + "\"")
@@ -30,6 +30,7 @@ android {
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true; buildConfig = true }
     composeOptions { kotlinCompilerExtensionVersion = "1.5.14" }
+    testOptions { unitTests { isIncludeAndroidResources = true } }
     packaging { resources.excludes += setOf("/META-INF/{AL2.0,LGPL2.1}", "META-INF/DEPENDENCIES", "META-INF/INDEX.LIST") }
 }
 dependencies {
@@ -49,4 +50,8 @@ dependencies {
     implementation("androidx.room:room-ktx:2.6.1")
     ksp("androidx.room:room-compiler:2.6.1")
     implementation("androidx.core:core-ktx:1.13.1")
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.12.2")
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }

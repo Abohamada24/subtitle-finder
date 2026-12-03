@@ -92,6 +92,9 @@ fun SearchScreen(vm: MainViewModel) {
             }
         }
         if (ui.reports.isNotEmpty()) SourceStatusRow(ui.reports)
+        val filter by vm.filter.collectAsState()
+        if (ui.results.isNotEmpty()) FilterBar(ui.results, filter, vm::setFilter)
+        val shownResults = ui.results.filter { filter.matches(it) }
         if (ui.results.isNotEmpty()) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TextButton({ vm.selectAll() }) { Text("Select all") }
             if (ui.selected.isNotEmpty()) {
@@ -99,16 +102,47 @@ fun SearchScreen(vm: MainViewModel) {
                 Button({ vm.downloadSelected() }, enabled = ui.batch == null) { Text(ui.batch ?: "Download ${ui.selected.size} selected") }
             }
         }
+        if (filter.active && ui.results.isNotEmpty()) Text("${shownResults.size} of ${ui.results.size} subtitles", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(vertical = 4.dp))
+        if (ui.searched && !ui.loading && ui.results.isNotEmpty() && shownResults.isEmpty()) Text("No subtitle matches these filters.", Modifier.padding(16.dp))
         if (ui.searched && !ui.loading && ui.results.isEmpty()) Text("No ${vm.lang.collectAsState().value.name} subtitles found.", Modifier.padding(16.dp))
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SourceCategory.values().forEach { cat ->
-                val list = ui.results.filter { it.category == cat }
+                val list = shownResults.filter { it.category == cat }
                 if (list.isNotEmpty()) {
                     item { Text(if (cat == SourceCategory.ANIME) "Anime sites" else "Movies and series sites", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp)) }
                     items(list, key = { it.key }) { r -> ResultCard(r, favs.contains(r.key), ui.busyKey == r.key, vm, ui.selected.contains(r.key)) }
                 }
             }
         }
+        }
+    }
+}
+
+/** Filter chips under the search box: type, season, episode, site, language, plus hearing-impaired and forced toggles. */
+@Composable
+fun FilterBar(results: List<SubtitleResult>, f: ResultFilter, onChange: (ResultFilter) -> Unit) {
+    val o = remember(results, f.season) { FilterOptions.of(results, f) }
+    Row(Modifier.horizontalScroll(rememberScrollState()).fillMaxWidth().padding(vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        MenuChip("Type", f.format, o.formats.map { it to it }) { onChange(f.copy(format = it)) }
+        if (o.seasons.isNotEmpty()) MenuChip("Season", f.season?.let { "S%02d".format(it) }, o.seasons.map { it.toString() to "Season $it" }) { onChange(f.copy(season = it?.toInt(), episode = null)) }
+        if (o.episodes.isNotEmpty()) MenuChip("Episode", f.episode?.let { "E%02d".format(it) }, o.episodes.map { it.toString() to "Episode $it" }) { onChange(f.copy(episode = it?.toInt())) }
+        MenuChip("Site", o.sources.firstOrNull { it.first == f.sourceId }?.second, o.sources) { onChange(f.copy(sourceId = it)) }
+        MenuChip("Language", f.language?.let { Lang.get(it).name }, o.languages.map { it to Lang.get(it).label }) { onChange(f.copy(language = it)) }
+        if (o.hasHearingImpaired || f.hearingImpaired) FilterChip(f.hearingImpaired, { onChange(f.copy(hearingImpaired = !f.hearingImpaired)) }, { Text("Hearing impaired") })
+        if (o.hasForced || f.forced) FilterChip(f.forced, { onChange(f.copy(forced = !f.forced)) }, { Text("Forced") })
+        if (f.active) AssistChip({ onChange(ResultFilter()) }, { Text("Clear filters") }, leadingIcon = { Icon(Icons.Default.Close, null, Modifier.size(16.dp)) })
+    }
+}
+
+@Composable
+private fun MenuChip(label: String, selected: String?, options: List<Pair<String, String>>, onPick: (String?) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        FilterChip(selected != null, { open = true }, { Text(if (selected == null) label else "$label: $selected") },
+            trailingIcon = { Icon(Icons.Default.ArrowDropDown, null) })
+        DropdownMenu(open, { open = false }) {
+            DropdownMenuItem({ Text("Any") }, { onPick(null); open = false })
+            options.forEach { (value, text) -> DropdownMenuItem({ Text(text) }, { onPick(value); open = false }) }
         }
     }
 }
@@ -176,6 +210,16 @@ fun SourcesScreen(vm: MainViewModel) {
     Column(Modifier.fillMaxSize().padding(12.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Sources", style = MaterialTheme.typography.titleLarge)
         val ctx = androidx.compose.ui.platform.LocalContext.current
+        val upd by vm.update.collectAsState()
+        Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp)) {
+            Text("Updates", style = MaterialTheme.typography.titleMedium)
+            Text("Version ${com.arabsubs.app.BuildConfig.VERSION_NAME}. New versions are published as GitHub releases.", style = MaterialTheme.typography.bodySmall)
+            upd.text?.let { Text(it, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodyMedium) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Button({ vm.checkForUpdates() }, enabled = !upd.checking) { Text(if (upd.checking) "Checking..." else "Check for updates") }
+                TextButton({ ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(upd.url ?: com.arabsubs.core.source.UpdateChecker.RELEASES_PAGE))) }) { Text(if (upd.url != null && upd.text?.startsWith("New") == true) "Open release page" else "Releases") }
+            }
+        } }
         val picker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree()) { uri ->
             if (uri != null) {
                 ctx.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION)

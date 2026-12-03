@@ -29,6 +29,8 @@ No key is needed for Subf2m, YIFY, AnimeTosho, or the fallback Google translatio
 ## Features
 
 - **Search** by title with IMDb suggestions (posters, year). Results from all enabled sites appear as each site answers; one broken site never stops the others.
+- **Filters** on the results: subtitle type (SRT, ASS...), season, episode, site, language, hearing impaired, forced. Season and episode are read from the release names.
+- **Check for updates** in the Sources tab: looks up the latest GitHub release and opens its page.
 - **Language**: search in any of 110+ languages and translate into any of them. Right-to-left languages (Arabic, Hebrew, Persian, Urdu and more) are handled.
 - **Scan a folder**: for every video it finds a subtitle online, or reads the subtitle track inside an `.mkv` and translates it (Gemini, with a free Google fallback), and saves `video.<lang>.srt` next to the video.
 - **Accuracy check** (optional): builds a glossary of names, then a second Gemini pass fixes mistakes.

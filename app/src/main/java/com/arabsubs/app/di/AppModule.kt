@@ -20,6 +20,7 @@ object AppModule {
     @Provides @Singleton fun keyProvider(k: KeyStore): KeyProvider = k
     @Provides @Singleton fun sources(h: Http, k: KeyProvider): List<SubtitleSource> = SourceRegistry.all(h, k)
     @Provides @Singleton fun aggregator(s: List<@JvmSuppressWildcards SubtitleSource>, h: Http) = SubtitleAggregator(s, Cinemeta(h))
+    @Provides @Singleton fun updates(h: Http) = UpdateChecker(h)
     @Provides @Singleton fun imdb(h: Http) = com.arabsubs.core.source.ImdbSuggest(h)
     @Provides @Singleton fun db(@ApplicationContext c: Context) = Room.databaseBuilder(c, AppDb::class.java, "arabsubs.db").addMigrations(object : androidx.room.migration.Migration(1, 2) {
         override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) { db.execSQL("ALTER TABLE favorites ADD COLUMN language TEXT NOT NULL DEFAULT 'ar'") }
