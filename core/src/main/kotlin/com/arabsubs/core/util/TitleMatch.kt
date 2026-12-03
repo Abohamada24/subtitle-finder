@@ -28,4 +28,13 @@ object TitleMatch {
     }
 
     fun ext(name: String): String? = name.substringAfterLast('.', "").lowercase().takeIf { it in setOf("srt", "ass", "ssa", "vtt", "sub") }
+
+    /** True when a release name covers several episodes ("S2 - 09 | S2 - 10", "E01-E10", season packs, batches). */
+    fun isMultiEpisode(release: String): Boolean {
+        val parts = release.split("|").map { it.trim() }.filter { it.isNotEmpty() }
+        if (parts.size >= 2 && parts.count { Regex("\\d").containsMatchIn(it) } >= 2) return true
+        if (Regex("(?i)e0*\\d{1,3}\\s*[-~]\\s*e?0*\\d{1,3}").containsMatchIn(release)) return true
+        if (Regex("(?i)(?<![a-z])(batch|complete|season pack|full season|all episodes)(?![a-z])").containsMatchIn(release)) return true
+        return false
+    }
 }

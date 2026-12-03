@@ -49,7 +49,7 @@ class OpenSubtitlesSource(private val http: Http, private val keys: KeyProvider)
             if (e.code == 406 || e.code == 429) error("OpenSubtitles daily download limit reached. Log in with your OpenSubtitles account in Sources for a bigger limit, or try again tomorrow.")
             throw e
         }
-        return SubtitleFiles.unpack(http.getBytes(link), "${result.releaseName}.srt", lang = Lang.get(result.language))
+        return SubtitleFiles.unpack(http.getBytes(link), "${result.releaseName}.srt", lang = Lang.get(result.language), keepPack = query?.keepPack == true)
     }
 
     /** One login per ~20 hours instead of one per download (tokens last 24 h). */

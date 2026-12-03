@@ -36,6 +36,6 @@ class SubdlSource(private val http: Http, private val keys: KeyProvider) : Subti
 
     override suspend fun download(result: SubtitleResult, query: SearchQuery?): DownloadedSubtitle {
         val raw = http.getBytes("https://dl.subdl.com${result.downloadRef}")
-        return SubtitleFiles.unpack(raw, "${result.releaseName}.srt", query?.season, query?.episode, lang = Lang.get(result.language))
+        return SubtitleFiles.unpack(raw, "${result.releaseName}.srt", query?.season, query?.episode, lang = Lang.get(result.language), keepPack = query?.keepPack == true)
     }
 }

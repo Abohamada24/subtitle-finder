@@ -24,5 +24,5 @@ class WyzieSource(private val http: Http, private val keys: KeyProvider) : Subti
     }
 
     override suspend fun download(result: SubtitleResult, query: SearchQuery?): DownloadedSubtitle =
-        SubtitleFiles.unpack(http.getBytes(result.downloadRef), "${result.mediaTitle}.${result.format ?: "srt"}", lang = Lang.get(result.language))
+        SubtitleFiles.unpack(http.getBytes(result.downloadRef), "${result.mediaTitle}.${result.format ?: "srt"}", lang = Lang.get(result.language), keepPack = query?.keepPack == true)
 }

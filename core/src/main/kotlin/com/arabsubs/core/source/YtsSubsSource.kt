@@ -34,6 +34,6 @@ class YtsSubsSource(private val http: Http, private val base: String = "https://
             ?: error("Download link not found on YTS page")
         val url = String(Base64.getDecoder().decode(enc))
         val raw = http.getBytes(url, mapOf("Referer" to base))
-        return SubtitleFiles.unpack(raw, "${result.releaseName}.srt", lang = Lang.get(result.language))
+        return SubtitleFiles.unpack(raw, "${result.releaseName}.srt", lang = Lang.get(result.language), keepPack = query?.keepPack == true)
     }
 }

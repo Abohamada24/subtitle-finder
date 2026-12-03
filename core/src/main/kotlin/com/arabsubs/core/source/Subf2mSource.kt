@@ -58,6 +58,6 @@ class Subf2mSource(private val http: Http, private val base: String = "https://s
 
     override suspend fun download(result: SubtitleResult, query: SearchQuery?): DownloadedSubtitle {
         val raw = http.getBytes("$base${result.downloadRef}/download", mapOf("Referer" to "$base${result.downloadRef}"))
-        return SubtitleFiles.unpack(raw, "${result.mediaTitle}.srt", query?.season, query?.episode, lang = Lang.get(result.language))
+        return SubtitleFiles.unpack(raw, "${result.mediaTitle}.srt", query?.season, query?.episode, lang = Lang.get(result.language), keepPack = query?.keepPack == true)
     }
 }

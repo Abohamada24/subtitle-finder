@@ -15,7 +15,8 @@ object SubtitleFiles {
     private val SUB_EXT = setOf("srt", "ass", "ssa", "vtt", "sub")
 
     /** Pick one subtitle from raw download bytes (zip / gz / xz / plain). */
-    fun unpack(raw: ByteArray, nameHint: String, season: Int? = null, episode: Int? = null, lang: com.arabsubs.core.model.Lang = com.arabsubs.core.model.Lang.ARABIC): DownloadedSubtitle {
+    fun unpack(raw: ByteArray, nameHint: String, season: Int? = null, episode: Int? = null, lang: com.arabsubs.core.model.Lang = com.arabsubs.core.model.Lang.ARABIC, keepPack: Boolean = false): DownloadedSubtitle {
+        packOf(raw, nameHint, keepPack)?.let { return it }
         val files = mutableListOf<Pair<String, ByteArray>>()
         when {
             raw.size > 4 && raw[0] == 'P'.code.toByte() && raw[1] == 'K'.code.toByte() -> {
@@ -40,6 +41,29 @@ object SubtitleFiles {
         } else files.first()
         val text = decode(pick.second, lang)
         return DownloadedSubtitle(pick.first, text.toByteArray(Charsets.UTF_8), text)
+    }
+
+    private fun isRar(raw: ByteArray) = raw.size > 7 && raw[0] == 'R'.code.toByte() && raw[1] == 'a'.code.toByte() && raw[2] == 'r'.code.toByte() && raw[3] == '!'.code.toByte()
+
+    /** Subtitle file names inside a zip (empty when not a zip). */
+    fun zipEntries(raw: ByteArray): List<String> {
+        if (!(raw.size > 4 && raw[0] == 'P'.code.toByte() && raw[1] == 'K'.code.toByte())) return emptyList()
+        val out = mutableListOf<String>()
+        ZipInputStream(ByteArrayInputStream(raw)).use { z ->
+            while (true) { val e = z.nextEntry ?: break
+                if (!e.isDirectory && e.name.substringAfterLast('.').lowercase() in SUB_EXT) out += e.name.substringAfterLast('/') }
+        }
+        return out
+    }
+
+    /** For a multi-episode result: hand back the original archive (a rar cannot be opened here, so it is always kept whole). */
+    private fun packOf(raw: ByteArray, nameHint: String, keepPack: Boolean): DownloadedSubtitle? {
+        val base = nameHint.substringBeforeLast('.', nameHint).ifBlank { "subtitles" }
+        if (isRar(raw)) return DownloadedSubtitle("$base.rar", raw, "RAR pack: save it and extract it on the phone or PC (the app cannot open .rar).", true)
+        if (!keepPack) return null
+        val names = zipEntries(raw)
+        if (names.size < 2) return null
+        return DownloadedSubtitle("$base.zip", raw, "Zip pack with ${names.size} subtitle files:\n" + names.joinToString("\n"), true)
     }
 
     private fun matchesEpisode(name: String, season: Int?, ep: Int): Boolean {

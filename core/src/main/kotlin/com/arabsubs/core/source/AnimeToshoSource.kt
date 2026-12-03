@@ -56,6 +56,6 @@ class AnimeToshoSource(private val http: Http, private val base: String = "https
             while (found == null) { val e = z.nextEntry ?: break; if (e.name == entry) found = z.getInputStream(e).readBytes() }
             found ?: error("Entry not found in archive")
         }
-        return SubtitleFiles.unpack(data, entry.substringAfterLast('/'), lang = Lang.get(result.language))
+        return SubtitleFiles.unpack(data, entry.substringAfterLast('/'), lang = Lang.get(result.language), keepPack = query?.keepPack == true)
     }
 }

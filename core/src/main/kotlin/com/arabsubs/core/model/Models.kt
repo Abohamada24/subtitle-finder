@@ -14,6 +14,8 @@ data class SearchQuery(
     val imdbId: String? = null,
     /** Language of the subtitles wanted. */
     val lang: Lang = Lang.ARABIC,
+    /** Save the original zip/rar pack instead of one extracted file (used for results covering several episodes). */
+    val keepPack: Boolean = false,
 )
 
 /** One subtitle offered by one source. */
@@ -34,7 +36,7 @@ data class SubtitleResult(
 }
 
 /** A subtitle file (already unzipped and decoded to UTF-8 bytes). */
-data class DownloadedSubtitle(val fileName: String, val bytes: ByteArray, val text: String)
+data class DownloadedSubtitle(val fileName: String, val bytes: ByteArray, val text: String, val isArchive: Boolean = false)
 
 enum class SourceState { OK, EMPTY, NEEDS_KEY, ERROR, TIMEOUT }
 

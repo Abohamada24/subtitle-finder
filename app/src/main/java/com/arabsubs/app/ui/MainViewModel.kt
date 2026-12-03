@@ -97,12 +97,19 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch {
             _ui.update { it.copy(busyKey = r.key, message = null) }
             runCatching {
-                val f = agg.download(r, queryFor(r))
+                val f = agg.download(r, dlQuery(r))
                 val where = if (saveNow) saver.save(f) else null
                 PreviewUi(r, f, where)
             }.onSuccess { p -> _ui.update { it.copy(busyKey = null, preview = p, message = p.savedTo?.let { s -> "Saved: $s" }) } }
                 .onFailure { e -> _ui.update { it.copy(busyKey = null, message = "Download failed: ${com.arabsubs.core.util.Redact.text(e.message)}") } }
         }
+    }
+
+    /** Query for downloading [r]: results covering several episodes are saved as the original zip/rar pack. */
+    private fun dlQuery(r: SubtitleResult): SearchQuery? {
+        val q = queryFor(r)
+        if (!com.arabsubs.core.util.TitleMatch.isMultiEpisode(r.releaseName)) return q
+        return (q ?: SearchQuery(r.mediaTitle, lang = Lang.get(r.language))).copy(keepPack = true)
     }
 
     /** The current search's query only applies to results of that search; a favorite (or older result) gets season/episode from its own release name. */
@@ -147,7 +154,7 @@ class MainViewModel @Inject constructor(
             var ok = 0; var fail = 0
             picks.forEachIndexed { i, r ->
                 _ui.update { it.copy(batch = "Downloading ${i + 1}/${picks.size}") }
-                runCatching { saver.save(agg.download(r, queryFor(r))) }.onSuccess { ok++ }.onFailure { fail++ }
+                runCatching { saver.save(agg.download(r, dlQuery(r))) }.onSuccess { ok++ }.onFailure { fail++ }
             }
             _ui.update { it.copy(batch = null, selected = emptySet(), message = "Saved $ok of ${picks.size}" + if (fail > 0) " ($fail failed)" else "") }
         }

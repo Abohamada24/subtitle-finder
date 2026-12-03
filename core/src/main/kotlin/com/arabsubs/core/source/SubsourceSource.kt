@@ -46,6 +46,6 @@ class SubsourceSource(private val http: Http, private val keys: KeyProvider) : S
     override suspend fun download(result: SubtitleResult, query: SearchQuery?): DownloadedSubtitle {
         val key = keys.get(apiKeyName!!)?.takeIf { it.isNotBlank() } ?: throw MissingApiKeyException(apiKeyName!!)
         val raw = http.getBytes("$api/subtitles/${result.downloadRef}/download", mapOf("X-API-Key" to key))
-        return SubtitleFiles.unpack(raw, "${result.releaseName}.srt", query?.season, query?.episode, lang = Lang.get(result.language))
+        return SubtitleFiles.unpack(raw, "${result.releaseName}.srt", query?.season, query?.episode, lang = Lang.get(result.language), keepPack = query?.keepPack == true)
     }
 }

@@ -14,8 +14,8 @@ android {
         applicationId = "com.arabsubs.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 11
-        versionName = "11"
+        versionCode = 12
+        versionName = "12"
         // Optional personal build: keys come from local.properties (never committed). Empty in the repo.
         buildConfigField("String", "DEF_SUBDL", "\"" + lp("key.subdl") + "\"")
         buildConfigField("String", "DEF_OPENSUBTITLES", "\"" + lp("key.opensubtitles") + "\"")
