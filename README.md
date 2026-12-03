@@ -6,6 +6,17 @@ Pick a language with the globe button (top right). Search by title, or scan a wh
 
 > This app is a search tool. It hosts no subtitles and downloads files only from the original sites. Follow each site's terms and your local law.
 
+## Screenshots
+
+Rendered from the real app screens (headless, with live search results).
+
+| | | |
+|---|---|---|
+| ![Main](docs/screenshots/01-main.png) | ![Language picker](docs/screenshots/02-language-picker.png) | ![French results](docs/screenshots/03-results-french.png) |
+| Search | Pick any of 110+ languages | Results in French |
+| ![Filters](docs/screenshots/04-filters.png) | ![Filters applied](docs/screenshots/05-filters-applied.png) | ![Updates](docs/screenshots/06-updates.png) |
+| Filter chips | Season 1, episode 1 only | Check for updates |
+
 ## Download
 
 Get the latest APK from the **[Releases page](../../releases/latest)** and install it. Android will ask you to allow installing apps from your browser or file manager. You only need to allow it once.
